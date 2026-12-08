@@ -2,7 +2,7 @@ import re
 
 import streamlit as st
 
-from app.db import TABLE_FILES, TABLE_GROUPS, connect
+from db import TABLE_FILES, TABLE_GROUPS, connect
 
 
 st.set_page_config(
