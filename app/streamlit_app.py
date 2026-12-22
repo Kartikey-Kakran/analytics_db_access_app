@@ -3,8 +3,8 @@ from html import escape
 
 import streamlit as st
 
-from app.db import TABLE_FILES, TABLE_GROUPS, connect
-from app.sql_editor import sql_editor
+from db import TABLE_FILES, TABLE_GROUPS, connect
+from sql_editor import sql_editor
 
 
 st.set_page_config(

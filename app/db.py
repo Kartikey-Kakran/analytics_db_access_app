@@ -39,6 +39,9 @@ TABLE_GROUPS = {
         "cp_main":(
             "raw_data_input_files/survey_data_CP_2026.parquet"
         )
+    },
+    "Assembly Mapping":{
+        "booth_ac_map":"ac_mapping/booth_mapping.parquet"
     }
 }
 
