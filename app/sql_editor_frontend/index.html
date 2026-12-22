@@ -9,7 +9,8 @@
     <div id="editor" class="editor">
       <pre id="highlight" aria-hidden="true"></pre>
       <textarea id="sql" spellcheck="false" autocapitalize="off" autocomplete="off"
-        autocorrect="off" aria-label="SQL query editor"></textarea>
+        autocorrect="off" aria-autocomplete="list" aria-controls="autocomplete" aria-label="SQL query editor"></textarea>
+      <div role="listbox" aria-label="SQL suggestions" id="autocomplete" class="autocomplete"></div>
     </div>
     <script src="editor.js"></script>
   </body>

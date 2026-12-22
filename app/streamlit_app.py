@@ -1,5 +1,4 @@
 import re
-from html import escape
 
 import streamlit as st
 
@@ -57,74 +56,6 @@ def get_catalog():
         return catalog
     finally:
         con.close()
-
-
-def get_suggestions(query_text, schema):
-    """Suggest table names and schema columns from the active SQL context."""
-    # Ignore a trailing semicolon while interpreting an unfinished final clause.
-    active_sql = query_text.rstrip()
-    if active_sql.endswith(";"):
-        active_sql = active_sql[:-1].rstrip()
-    if not active_sql:
-        return None, []
-
-    table_match = re.search(
-        r"\b(?:FROM|JOIN)(?:\s+([A-Za-z_][A-Za-z0-9_$]*))?\s*$",
-        active_sql,
-        re.IGNORECASE,
-    )
-    if table_match:
-        prefix = table_match.group(1) or ""
-        candidates = list(TABLE_FILES)
-        kind = "table"
-    else:
-        # Build the referenced table and alias map for more relevant columns.
-        table_aliases = {}
-        reserved = {"WHERE", "JOIN", "ON", "LEFT", "RIGHT", "INNER", "FULL", "CROSS", "GROUP", "ORDER", "LIMIT", "UNION"}
-        relation_pattern = re.compile(
-            r"\b(?:FROM|JOIN)\s+([A-Za-z_][A-Za-z0-9_$]*)(?:\s+(?:AS\s+)?([A-Za-z_][A-Za-z0-9_$]*))?",
-            re.IGNORECASE,
-        )
-        for relation in relation_pattern.finditer(active_sql):
-            table_name, alias = relation.group(1), relation.group(2)
-            if table_name in schema:
-                table_aliases[table_name.casefold()] = table_name
-                if alias and alias.upper() not in reserved:
-                    table_aliases[alias.casefold()] = table_name
-
-        qualified_match = re.search(
-            r"([A-Za-z_][A-Za-z0-9_$]*)\.([A-Za-z_][A-Za-z0-9_$]*)?$",
-            active_sql,
-        )
-        token_match = re.search(r"([A-Za-z_][A-Za-z0-9_$]*)$", active_sql)
-        clause_match = re.search(
-            r"(?:\bSELECT|\bWHERE|\bAND|\bOR|\bON|\bBY|,)\s*$",
-            active_sql,
-            re.IGNORECASE,
-        )
-
-        if qualified_match:
-            qualifier = qualified_match.group(1).casefold()
-            prefix = qualified_match.group(2) or ""
-            source_table = table_aliases.get(qualifier)
-            source_tables = [source_table] if source_table else list(schema)
-            candidates = sorted({column for table in source_tables for column, _ in schema[table]})
-            kind = "column"
-        elif token_match:
-            prefix = token_match.group(1)
-            source_tables = list(dict.fromkeys(table_aliases.values())) or list(schema)
-            candidates = sorted({column for table in source_tables for column, _ in schema[table]})
-            kind = "column"
-        elif clause_match:
-            prefix = ""
-            source_tables = list(dict.fromkeys(table_aliases.values())) or list(schema)
-            candidates = sorted({column for table in source_tables for column, _ in schema[table]})
-            kind = "column"
-        else:
-            return None, []
-
-    matches = [name for name in candidates if name.casefold().startswith(prefix.casefold())]
-    return kind, matches[:20]
 
 
 def split_sql_statements(sql_text):
@@ -320,7 +251,7 @@ query_tabs = st.tabs([f"Query {query_id}" for query_id in st.session_state.query
 for query_id, query_tab in zip(st.session_state.query_ids, query_tabs):
     with query_tab:
         sql_key = f"query_sql_{query_id}"
-        st.caption("SQL keywords · purple    Tables · orange    Columns · blue")
+        st.caption("SQL keywords · purple    Tables · orange    Columns · blue    |    Ctrl + Space for suggestions")
         sql = sql_editor(
             value=st.session_state.get(sql_key, ""),
             tables=list(TABLE_FILES),
@@ -351,17 +282,6 @@ for query_id, query_tab in zip(st.session_state.query_ids, query_tabs):
             chosen_statement = statements[0]
         else:
             chosen_statement = ""
-
-        suggestion_kind, suggestions = get_suggestions(sql, catalog)
-        if suggestion_kind:
-            st.caption(f"Suggestions · {suggestion_kind}s")
-            if suggestions:
-                suggestion_chips = " ".join(
-                    f"<code>{escape(suggestion)}</code>" for suggestion in suggestions
-                )
-                st.markdown(suggestion_chips, unsafe_allow_html=True)
-            else:
-                st.caption("No matching names. Keep typing to refine the search.")
 
         if st.button(
             f"▶  Run Query {query_id}",

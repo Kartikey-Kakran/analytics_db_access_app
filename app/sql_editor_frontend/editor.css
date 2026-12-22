@@ -53,3 +53,54 @@ html, body { margin: 0; padding: 0; width: 100%; min-width: 100%; height: 100%; 
 .number { color: #f78c6c; }
 .comment { color: #737984; }
 .operator { color: #89ddff; }
+
+
+.autocomplete {
+  display: none;
+  position: absolute;
+  z-index: 1000;
+  width: min(340px, 100%);
+  max-height: 180px;
+  overflow-y: auto;
+  background: #292a2e;
+  border: 1px solid #55575d;
+  border-radius: 6px;
+  box-shadow: 0 6px 20px rgba(0,0,0,0.5);
+  font-family: monospace;
+  font-size: 14px;
+}
+
+.suggestion-item {
+  padding: 8px 12px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  white-space: nowrap;
+}
+
+.suggestion-item:hover,
+.suggestion-item.active {
+  background: #41434a;
+}
+
+.suggestion-type {
+  font-size: 11px;
+  min-width: 65px;
+}
+
+.suggestion-keyword {
+  color: #c792ea;
+}
+
+.suggestion-table {
+  color: #ffb454;
+}
+
+.suggestion-column {
+  color: #82aaff;
+}
+
+.suggestion-function {
+  color: #c3e88d;
+}
