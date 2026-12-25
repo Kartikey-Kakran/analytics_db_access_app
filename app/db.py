@@ -37,7 +37,7 @@ TABLE_GROUPS = {
             "raw_data_input_files/migrated_details.parquet"
         ),
         "cp_main":(
-            "raw_data_input_files/survey_data_CP_2026.parquet"
+            "raw_data_input_files/survey_data_CP_2026_final.parquet"
         )
     },
     "Assembly Mapping":{
