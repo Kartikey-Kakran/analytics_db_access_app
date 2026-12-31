@@ -22,16 +22,18 @@ MEMBER_COLS = {
     "family": "member_index",
     "migrated": "member_index",
 }
-RULES_XLSX = "/Users/abcom/Downloads/Practical_Outlier_Question_Combinations.xlsx"
+# RULES_XLSX = "/Users/abcom/Downloads/Practical_Outlier_Question_Combinations.xlsx"
+RULES_XLSX = "/Users/abcom/Downloads/Practical_Outlier_Question_Combinations 2.xlsx"
+
 SHEET = "Outlier Rules"
 
 ID_COL = "id"                    # same name in every table
 READY_COL = "ready_for_survey"   # in main
 MULTI_SEP = ","                  # separator if first_time_service is multi-select
 
-OUT_XLSX = "/Users/abcom/Downloads/my_work/CP data Duck DB/outputs/outlier on age/outlier_counts.xlsx"
-OUT_RECORDS = "/Users/abcom/Downloads/my_work/CP data Duck DB/outputs/outlier on age/outlier_records.csv"
-OUT_ID_SUMMARY = "/Users/abcom/Downloads/my_work/CP data Duck DB/outputs/outlier on age/outlier_id_summary.csv"
+OUT_XLSX = "/Users/abcom/Downloads/my_work/CP data Duck DB/outputs/outlier on age new conditions/outlier_counts.xlsx"
+OUT_RECORDS = "/Users/abcom/Downloads/my_work/CP data Duck DB/outputs/outlier on age new conditions/outlier_records.csv"
+OUT_ID_SUMMARY = "/Users/abcom/Downloads/my_work/CP data Duck DB/outputs/outlier on age new conditions/outlier_id_summary.csv"
 # --------------------------------------------
 
 con = duckdb.connect()
@@ -57,23 +59,38 @@ def norm_sql(ref):
         f"'–', '-'), '\\s+', ' ', 'g')))"
     )
 
-
 def condition(ref, col, option):
     """Turn one Excel option into a SQL condition."""
     opt = norm_py(option)
-    number = f"TRY_CAST({ref} AS DOUBLE)"
+    number = f"TRY_CAST(replace(CAST({ref} AS VARCHAR), ',', '') AS DOUBLE)"
+    text_match = f"{norm_sql(ref)} = {lit(opt)}"
+
     if col.endswith("_age"):
         nums = re.findall(r"\d+", opt)
+        if opt.startswith(("above", "more than")):   # "Above 85 years"
+            return f"floor({number}) > {nums[0]}"
+        if "above" in opt:                           # "62 years and Above"
+            return f"floor({number}) >= {nums[0]}"
         return f"floor({number}) BETWEEN {nums[0]} AND {nums[-1]}"
-    if opt.startswith("0 (explicit"):
+
+    if re.fullmatch(r"0(\.0+)?( \(explicit.*)?", opt):   # 0, 0.0, "0 (explicit ...)"
         return f"{number} = 0"
+
+    # "More than 10", "More than 12 hours", "Above Rs 5,00,000 a month":
+    # match the option text, or a larger number if the column is numeric.
+    # Durations in years stay text-only.
+    m = re.match(r"(?:above|more than)\D*(\d[\d,]*)", opt)
+    if m and "year" not in opt:
+        limit = m.group(1).replace(",", "")
+        return f"({text_match} OR {number} > {limit})"
+
     if col == "first_time_service":      # exactly one named service
         n = norm_sql(ref)
         return (
             f"({n} <> '' AND NOT contains({n}, {lit(MULTI_SEP)}) "
             f"AND {n} NOT LIKE 'none%' AND {n} NOT LIKE 'other%')"
         )
-    return f"{norm_sql(ref)} = {lit(opt)}"
+    return text_match
 
 
 # ---------- read rules, finding columns by header ----------
@@ -81,11 +98,22 @@ wb = load_workbook(RULES_XLSX)
 ws = wb[SHEET]
 headers = {norm_py(c.value): c.column for c in ws[1] if c.value}
 
+def header(*names):
+    """Return the first matching column."""
+    for name in names:
+        if name in headers:
+            return headers[name]
+    sys.exit(f"None of the headers {names} found in sheet '{SHEET}'")
 
-def header(name):
-    if name not in headers:
-        sys.exit(f"Header '{name}' not found in sheet '{SHEET}'")
-    return headers[name]
+
+H = [
+    header("short_name1"),
+    header("ques1_tables"),
+    header("option / condition 1"),
+    header("short_name2", "question 3"),
+    header("ques2_tables", "question 4"),
+    header("option / condition 2"),
+]
 
 
 H = [header(h) for h in (
